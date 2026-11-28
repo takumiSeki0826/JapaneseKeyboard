@@ -87,13 +87,14 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     private val deleteButton: ShapeableImageView
 
     // --- 絵文字検索（英語）。パネル内に簡易QWERTYを持ち、IME本体には触れない ---
-    private val searchBar: View
-    private val searchField: TextView
-    private val searchPanel: View
-    private val searchQueryText: TextView
-    private val searchCloseButton: ImageView
-    private val searchResultsRecycler: RecyclerView
-    private val searchKeyboard: LinearLayout
+    // 絵文字検索のビュー。レイアウトの変種に無ければ null のままにして、検索だけ無効にする
+    private val searchBar: View?
+    private val searchField: TextView?
+    private val searchPanel: View?
+    private val searchQueryText: TextView?
+    private val searchCloseButton: ImageView?
+    private val searchResultsRecycler: RecyclerView?
+    private val searchKeyboard: LinearLayout?
     private val searchAdapter = SymbolAdapter()
     private val searchQuery = StringBuilder()
     private var emojiSearchIndex: EmojiSearchIndex? = null
@@ -1180,6 +1181,11 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     }
 
     private fun setupEmojiSearch() {
+        val searchQueryText = searchQueryText ?: return
+        val searchField = searchField ?: return
+        val searchCloseButton = searchCloseButton ?: return
+        val searchResultsRecycler = searchResultsRecycler ?: return
+        if (searchBar == null || searchPanel == null || searchKeyboard == null) return
         searchQueryText.hint = "Search emoji"
         searchQueryText.setTextColor(themeIconColor)
         searchQueryText.setHintTextColor(ColorUtils.setAlphaComponent(themeIconColor, 128))
@@ -1204,6 +1210,11 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     /** 絵文字モードはカテゴリタブの代わりに検索欄を出す（一覧は見出し付きの1本）。他のモードは今までどおりタブ。 */
     private fun updateTopBar() {
         val emoji = currentMode == SymbolMode.EMOJI
+        val searchBar = searchBar
+        if (searchBar == null) {
+            categoryTab.visibility = View.VISIBLE
+            return
+        }
         searchBar.visibility = if (emoji) View.VISIBLE else View.GONE
         categoryTab.visibility = if (emoji) View.GONE else View.VISIBLE
     }
@@ -1225,6 +1236,7 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
         val index = emojiSearchIndex
             ?: EmojiSearchIndex.loadFromAssets(context)?.also { emojiSearchIndex = it }
         if (index == null) return // 同梱データなので通常は起きない。読めなければ何もしない
+        val searchPanel = searchPanel ?: return
         searchActive = true
         searchQuery.setLength(0)
         searchPanel.visibility = View.VISIBLE
@@ -1237,7 +1249,7 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
         searchJob?.cancel()
         searchJob = null
         searchQuery.setLength(0)
-        searchPanel.visibility = View.GONE
+        searchPanel?.visibility = View.GONE
     }
 
     private fun onSearchKey(c: Char) {
@@ -1252,7 +1264,7 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     }
 
     private fun refreshSearch() {
-        searchQueryText.text = searchQuery
+        searchQueryText?.text = searchQuery
         val available = emojiMap.values.flatten().map { it.symbol }
         val results = emojiSearchIndex?.search(searchQuery.toString(), available)
             ?.map { EmojiSkinToneSupport.withSkinTone(it, defaultEmojiSkinTone) }
@@ -1267,6 +1279,7 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     }
 
     private fun buildSearchKeyboard() {
+        val searchKeyboard = searchKeyboard ?: return
         searchKeyboard.removeAllViews()
         listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").forEachIndexed { rowIndex, letters ->
             val row = newSearchKeyRow()
