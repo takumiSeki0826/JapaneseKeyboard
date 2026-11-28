@@ -16,4 +16,5 @@
     <string name="emoji_category_symbols">記号</string>
     <string name="emoji_category_flags">旗</string>
     <string name="emoji_category_unknown">その他</string>
+    <string name="emoji_history_header">History</string>
 </resources>
