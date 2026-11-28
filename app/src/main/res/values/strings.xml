@@ -79,6 +79,10 @@
     <string name="physical_toolbar_style_floating">Floating toolbar</string>
     <string name="physical_toolbar_mode_title">Show input mode switch</string>
     <string name="physical_toolbar_keyboard_title">Show on-screen keyboard button</string>
+    <string name="hardware_keyboard_hide_input_view_title">Hide on-screen keyboard with a hardware keyboard</string>
+    <string name="hardware_keyboard_hide_input_view_summary">Do not show the keyboard panel while a hardware keyboard is attached. Turn off to keep the Sumire hardware keyboard mode with candidate and toolbar popups.</string>
+    <string name="hardware_keyboard_show_picker_title">Offer the input method picker once</string>
+    <string name="hardware_keyboard_show_picker_summary">When a new hardware keyboard is connected, show the input method picker once so you can switch to another keyboard app.</string>
     <string name="physical_toolbar_voice_title">Show voice input</string>
     <string name="physical_toolbar_keep_one">Keep at least one floating toolbar button enabled.</string>
     <string name="physical_toolbar_voice_permission_denied">Microphone permission is required for voice input.</string>

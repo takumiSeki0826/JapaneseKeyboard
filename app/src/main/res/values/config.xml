@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="config_allow_fullscreen_mode">false</bool>
+    <!-- Default for hiding the on-screen keyboard while a hardware keyboard is attached. -->
+    <bool name="config_hide_input_view_with_hardware_keyboard">true</bool>
 </resources>

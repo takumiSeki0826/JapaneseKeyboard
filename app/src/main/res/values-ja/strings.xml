@@ -79,6 +79,10 @@
     <string name="physical_toolbar_style_floating">フローティング</string>
     <string name="physical_toolbar_mode_title">モード切替を表示</string>
     <string name="physical_toolbar_keyboard_title">キーボード表示を追加</string>
+    <string name="hardware_keyboard_hide_input_view_title">物理キーボード接続中は画面キーボードを隠す</string>
+    <string name="hardware_keyboard_hide_input_view_summary">物理キーボードが接続されている間、キーボードの表示領域を出しません。オフにすると、候補やツールバーのポップアップを使う Sumire の物理キーボードモードのままになります。</string>
+    <string name="hardware_keyboard_show_picker_title">入力方法の選択を一度だけ表示</string>
+    <string name="hardware_keyboard_show_picker_summary">新しい物理キーボードを接続したとき、入力方法の選択ダイアログを一度だけ表示し、他のキーボードアプリへ切り替えられるようにします。</string>
     <string name="physical_toolbar_voice_title">音声入力を追加</string>
     <string name="physical_toolbar_keep_one">フローティングには少なくとも1項目が必要です。</string>
     <string name="physical_toolbar_voice_permission_denied">音声入力にはマイクの許可が必要です。</string>

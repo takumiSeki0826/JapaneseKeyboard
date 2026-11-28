@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.app.KeyguardManager
+import android.content.ComponentName
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -30,12 +32,14 @@ import android.os.Bundle
 import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.os.ResultReceiver
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -297,6 +301,7 @@ import com.kazumaproject.markdownhelperkeyboard.ime_service.floating_view.Bubble
 import com.kazumaproject.markdownhelperkeyboard.ime_service.floating_view.FloatingDockListener
 import com.kazumaproject.markdownhelperkeyboard.ime_service.floating_view.FloatingDockView
 import com.kazumaproject.markdownhelperkeyboard.physical_keyboard.FloatingPhysicalToolbarView
+import com.kazumaproject.markdownhelperkeyboard.physical_keyboard.HardwareKeyboardSettings
 import com.kazumaproject.markdownhelperkeyboard.physical_keyboard.PhysicalToolbarSettings
 import com.kazumaproject.markdownhelperkeyboard.ime_service.composing_guide.ComposingGuideController
 import com.kazumaproject.markdownhelperkeyboard.ime_service.composing_guide.FloatingWindowCoordinates
@@ -930,6 +935,11 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
     )
     private lateinit var runtimeInputSharedPreferences: SharedPreferences
     private var runtimeInputPreferenceListenerRegistered = false
+    private val hardwareKeyboardPickerGate by lazy {
+        HardwareKeyboardPickerGate(
+            HardwareKeyboardPickerGate.PreferencesStore(runtimeInputSharedPreferences)
+        )
+    }
     private val runtimeInputPreferenceKeys = setOf(
         AppPreference.INLINE_SUGGESTION_ENABLED_KEY,
         AppPreference.FLICK_SENSITIVITY_KEY,
@@ -970,6 +980,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
             }
             if (key != null && key in PhysicalToolbarSettings.keys) {
                 runOnMainThread { refreshPhysicalToolbar() }
+            }
+            if (key == HardwareKeyboardSettings.HIDE_INPUT_VIEW_KEY) {
+                runOnMainThread { updateInputViewShown() }
             }
         }
 
@@ -6572,6 +6585,8 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
         } finally {
             dictionaryConfigurationChanging = false
         }
+        // Hardware keyboard attach/detach arrives as a configuration change.
+        updateInputViewShown()
         mainLayoutBinding?.keyboardTouchEffectContainer?.let { dictionaryFloats?.attach(it) }
         mainLayoutBinding?.root?.post { refreshPhysicalToolbar() }
         mainLayoutBinding?.root?.postDelayed({
@@ -6637,7 +6652,40 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     override fun onEvaluateInputViewShown(): Boolean {
         super.onEvaluateInputViewShown()
-        return true
+        val config = resources.configuration
+        return HardwareKeyboardPolicy.shouldShowInputView(
+            hideWithHardwareKeyboard = shouldHideInputViewWithHardwareKeyboard(),
+            keyboard = config.keyboard,
+            hardKeyboardHidden = config.hardKeyboardHidden,
+        )
+    }
+
+    private fun shouldHideInputViewWithHardwareKeyboard(): Boolean {
+        val default = resources.getBoolean(R.bool.config_hide_input_view_with_hardware_keyboard)
+        if (!::runtimeInputSharedPreferences.isInitialized) return default
+        return HardwareKeyboardSettings.hideInputView(runtimeInputSharedPreferences, default)
+    }
+
+    private fun maybeShowInputMethodPickerForNewKeyboard(device: InputDevice) {
+        if (!::runtimeInputSharedPreferences.isInitialized) return
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val currentIme = Settings.Secure.getString(
+            contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD
+        )
+        val shouldShow = hardwareKeyboardPickerGate.shouldShow(
+            deviceId = device.descriptor,
+            nowMs = SystemClock.elapsedRealtime(),
+            enabled = HardwareKeyboardSettings.showPicker(runtimeInputSharedPreferences),
+            interactive = powerManager.isInteractive,
+            locked = keyguardManager.isKeyguardLocked,
+            isCurrentIme = currentIme == ComponentName(this, IMEService::class.java)
+                .flattenToShortString(),
+        )
+        if (!shouldShow) return
+        Timber.d("Showing input method picker for new hardware keyboard: ${device.name}")
+        runCatching { showKeyboardPicker() }
+            .onFailure { Timber.w(it, "showInputMethodPicker failed") }
     }
 
 
@@ -29951,8 +29999,9 @@ class IMEService : InputMethodService(), LifecycleOwner, InputConnection,
 
     override fun onInputDeviceAdded(p0: Int) {
         val device = inputManager.getInputDevice(p0)
-        if (isDevicePhysicalKeyboard(device)) {
-            Timber.d("Physical keyboard connected: ${device?.name}")
+        if (device != null && isDevicePhysicalKeyboard(device)) {
+            Timber.d("Physical keyboard connected: ${device.name}")
+            maybeShowInputMethodPickerForNewKeyboard(device)
         }
         refreshPhysicalKeyboardConnectionState()
     }
