@@ -4,6 +4,18 @@
 
     <PreferenceCategory android:title="@string/hardware_keyboard_category_title">
 
+        <SwitchPreferenceCompat
+            android:defaultValue="@bool/config_hide_input_view_with_hardware_keyboard"
+            android:key="hardware_keyboard_hide_input_view"
+            android:summary="@string/hardware_keyboard_hide_input_view_summary"
+            android:title="@string/hardware_keyboard_hide_input_view_title" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="hardware_keyboard_show_ime_picker"
+            android:summary="@string/hardware_keyboard_show_picker_summary"
+            android:title="@string/hardware_keyboard_show_picker_title" />
+
         <ListPreference
             android:defaultValue="romaji"
             android:entries="@array/physical_keyboard_input_mode_entries"
