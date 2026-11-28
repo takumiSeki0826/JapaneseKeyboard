@@ -1222,7 +1222,7 @@ class CustomSymbolKeyboardView @JvmOverloads constructor(
     /** 履歴、各カテゴリの順に、見出し行を挟んで1本につなぐ。 */
     private fun buildContinuousEmojiList(): List<String> = buildList {
         if (historyEmojiList.isNotEmpty()) {
-            add(SymbolAdapter.HEADER_PREFIX + "履歴")
+            add(SymbolAdapter.HEADER_PREFIX + context.getString(R.string.emoji_history_header))
             addAll(historyEmojiList)
         }
         emojiMap.forEach { (category, emojis) ->
